@@ -38,6 +38,9 @@ class Cleaner
 	 */
 	public function clean(string $vendorDir, array $ignorePaths = []): void
 	{
+		/** @var array<string, list<string>> $defaultIgnore */
+		$defaultIgnore = require __DIR__ . '/default-ignore.php';
+
 		clearstatcache(clear_realpath_cache: true); // Composer may have just replaced a directory with a link
 		$vendorDir = realpath($vendorDir) ?: $vendorDir;
 
@@ -62,7 +65,7 @@ class Cleaner
 					$this->io->write("Composer cleaner: Skipped package $name", true, IOInterface::VERBOSE);
 				} else {
 					$this->io->write("Composer cleaner: Package $name", true, IOInterface::VERBOSE);
-					$this->processPackage($path, (array) $ignore);
+					$this->processPackage($path, [...$defaultIgnore[$name] ?? [], ...(array) $ignore]);
 				}
 			}
 		}

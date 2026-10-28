@@ -5,7 +5,7 @@ require __DIR__ . '/bootstrap.php';
 use Tester\Assert;
 
 
-function clean(array $ignore, array $exclude = []): array
+function clean(array $ignore, array $exclude = [], string $name = 'a/b'): array
 {
 	$vendorDir = __DIR__ . '/output/vendor';
 	@mkdir($vendorDir, 0o777, true); // @ directory may already exist
@@ -22,18 +22,18 @@ function clean(array $ignore, array $exclude = []): array
 		'wsdl1/a.wsdl' => '',
 	];
 	foreach ($files as $file => $content) {
-		@mkdir(dirname("$vendorDir/a/b/$file"), 0o777, true); // @ directory may already exist
-		file_put_contents("$vendorDir/a/b/$file", $content);
+		@mkdir(dirname("$vendorDir/$name/$file"), 0o777, true); // @ directory may already exist
+		file_put_contents("$vendorDir/$name/$file", $content);
 	}
 
 	$fileSystem = new FilesystemMock;
 	$cleaner = new DG\ComposerCleaner\Cleaner(new IOMock, $fileSystem);
-	$cleaner->clean($vendorDir, ['a/b' => $ignore]);
+	$cleaner->clean($vendorDir, [$name => $ignore]);
 
 	$removed = [];
 	foreach ($fileSystem->getLog() as [$method, $args]) {
 		if ($method === 'remove') {
-			$removed[] = strtr(substr($args[0], strlen("$vendorDir/a/b/")), '\\', '/');
+			$removed[] = strtr(substr($args[0], strlen("$vendorDir/$name/")), '\\', '/');
 		}
 	}
 	sort($removed);
@@ -55,3 +55,7 @@ Assert::same(['data', 'readme.md', 'src/A.php', 'tests', 'wsdl1'], clean([], ['/
 Assert::same(['data', 'readme.md', 'tests', 'wsdl1'], clean(['src'], ['/src/A.php']));
 Assert::same(['data', 'readme.md', 'wsdl1'], clean(['tests/'], ['/tests/']));
 Assert::same(['data/other.css', 'data/sub', 'readme.md', 'tests', 'wsdl1'], clean(['data/keep.crt'], ['/data/']));
+
+// built-in ignore list
+Assert::same(['readme.md', 'tests', 'wsdl1'], clean([], name: 'stripe/stripe-php'));
+Assert::same(['readme.md', 'tests'], clean(['wsdl*'], name: 'stripe/stripe-php'));
