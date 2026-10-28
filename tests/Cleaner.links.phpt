@@ -38,7 +38,7 @@ class FilesystemWithoutLinks extends Filesystem
  * @param  array<string, string>  $links  link => target
  * @param  list<string>  $files
  */
-function clean(array $links, array $files = []): array
+function clean(array $links, array $files = [], array $ignore = []): array
 {
 	$dir = __DIR__ . '/output/links';
 	$fileSystem = new Filesystem;
@@ -61,7 +61,7 @@ function clean(array $links, array $files = []): array
 	}
 
 	$cleaner = new DG\ComposerCleaner\Cleaner(new Composer\IO\NullIO, new FilesystemWithoutLinks);
-	$cleaner->clean("$dir/vendor");
+	$cleaner->clean("$dir/vendor", ['a/b' => $ignore]);
 
 	$left = [];
 	foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)) as $path) {
@@ -82,6 +82,7 @@ Assert::same([...Repo, 'vendor/a'], clean(['vendor/a' => 'repo']));
 // link inside a package
 $package = ['vendor/a/b/composer.json', 'vendor/a/b/src/A.php'];
 Assert::same([...Repo, ...$package], clean(['vendor/a/b/lib' => 'repo/lib'], $package));
+Assert::same([...Repo, ...$package], clean(['vendor/a/b/lib' => 'repo/lib'], $package, ['lib/src']));
 Assert::same([...Repo, ...$package], clean(['vendor/a/b/docs/lib' => 'repo/lib'], [...$package, 'vendor/a/b/docs/x']));
 Assert::same([...Repo, ...$package, 'vendor/a/b/src/lib'], clean(['vendor/a/b/src/lib' => 'repo/lib'], $package));
 

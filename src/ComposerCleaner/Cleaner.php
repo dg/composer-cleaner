@@ -12,6 +12,7 @@ use Composer\IO\IOInterface;
 use Composer\Util\Filesystem;
 use FilesystemIterator;
 use stdClass;
+use function count;
 
 
 class Cleaner
@@ -83,8 +84,8 @@ class Cleaner
 
 		foreach ($this->getExcludes($data) as $exclude) {
 			$dir = trim(ltrim($exclude, '.'), '/');
-			if ($dir && !str_contains($dir, '..') && !self::matchMask($dir, $ignoreFiles)) {
-				$this->remove($packageDir . '/' . $dir);
+			if ($dir && !str_contains($dir, '..')) {
+				$this->removeUnmatched($packageDir . '/' . $dir, $dir, $ignoreFiles);
 			}
 		}
 
@@ -101,10 +102,26 @@ class Cleaner
 
 		foreach (new FilesystemIterator($packageDir) as $path) {
 			assert($path instanceof \SplFileInfo);
-			$fileName = $path->getFilename();
-			if (!self::matchMask($fileName, $ignoreFiles)) {
-				$this->remove((string) $path);
+			$this->removeUnmatched((string) $path, $path->getFilename(), $ignoreFiles);
+		}
+	}
+
+
+	/**
+	 * Removes the path unless a mask matches it, descending into a directory that a mask with a slash leads into.
+	 * @param  list<string>  $masks
+	 */
+	private function removeUnmatched(string $path, string $relative, array $masks): void
+	{
+		if (self::matchPath($relative, $masks)) {
+			return;
+		} elseif (is_dir($path) && self::isPhysical($path) && self::matchPath($relative, $masks, ancestor: true)) {
+			foreach (new FilesystemIterator($path) as $item) {
+				assert($item instanceof \SplFileInfo);
+				$this->removeUnmatched((string) $item, $relative . '/' . $item->getFilename(), $masks);
 			}
+		} else {
+			$this->remove($path);
 		}
 	}
 
@@ -153,6 +170,28 @@ class Cleaner
 	private static function isPhysical(string $path): bool
 	{
 		return realpath($path) === strtr($path, '/', DIRECTORY_SEPARATOR);
+	}
+
+
+	/**
+	 * Matches a path relative to the package or a directory above it, or with $ancestor whether a mask leads below the path.
+	 * @param  list<string>  $masks
+	 */
+	private static function matchPath(string $path, array $masks, bool $ancestor = false): bool
+	{
+		$path = explode('/', $path);
+		foreach ($masks as $mask) {
+			$mask = explode('/', rtrim($mask, '/'));
+			$depth = min(count($mask), count($path));
+			if (
+				$ancestor === (count($mask) > count($path))
+				&& fnmatch(implode('/', array_slice($mask, 0, $depth)), implode('/', array_slice($path, 0, $depth)), FNM_PATHNAME)
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 
