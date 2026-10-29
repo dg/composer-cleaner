@@ -4,13 +4,11 @@
  * TEST: nothing behind a link is deleted
  */
 
-require __DIR__ . '/../vendor/autoload.php'; // uses real Composer instead of mocks
+require __DIR__ . '/bootstrap.php';
 
 use Composer\Util\Filesystem;
 use Tester\Assert;
 
-Tester\Environment::setup();
-error_reporting(E_ALL & ~E_DEPRECATED); // Composer for old PHP is deprecated on the new one
 
 if (DIRECTORY_SEPARATOR === '\\') {
 	Tester\Environment::skip('Requires symlinks.');
