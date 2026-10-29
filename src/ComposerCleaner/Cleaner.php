@@ -97,7 +97,7 @@ class Cleaner
 			return;
 		}
 
-		$ignoreFiles = array_merge($ignoreFiles, self::$alwaysIgnore);
+		$ignoreFiles = [...$ignoreFiles, ...self::$alwaysIgnore];
 
 		foreach (new FilesystemIterator($packageDir) as $path) {
 			assert($path instanceof \SplFileInfo);
@@ -192,10 +192,10 @@ class Cleaner
 				}
 			} elseif ($type === 'psr-4') {
 				foreach ($items as $paths) {
-					$sources = array_merge($sources, (array) $paths);
+					$sources = [...$sources, ...(array) $paths];
 				}
 			} elseif ($type === 'classmap' || $type === 'files') {
-				$sources = array_merge($sources, (array) $items);
+				$sources = [...$sources, ...(array) $items];
 
 			} elseif ($type === 'exclude-from-classmap') {
 				// ignore

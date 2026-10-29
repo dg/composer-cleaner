@@ -9,7 +9,6 @@ require __DIR__ . '/bootstrap.php';
 use Composer\Util\Filesystem;
 use Tester\Assert;
 
-
 if (DIRECTORY_SEPARATOR === '\\') {
 	Tester\Environment::skip('Requires symlinks.');
 }
@@ -45,13 +44,13 @@ function clean(array $links, array $files = []): array
 	$fileSystem = new Filesystem;
 	$fileSystem->removeDirectory($dir); // does not follow links
 	clearstatcache(true); // remembers links of the previous call
-	foreach (array_merge(Repo, $files) as $file) {
+	foreach ([...Repo, ...$files] as $file) {
 		$fileSystem->ensureDirectoryExists(dirname("$dir/$file"));
 		file_put_contents(
 			"$dir/$file",
 			basename($file) === 'composer.json'
 				? '{"autoload": {"psr-4": {"A\\\\": "src/"}, "exclude-from-classmap": ["/src/Tests/", "/src/L.php"]}}'
-				: ''
+				: '',
 		);
 	}
 	foreach ($links as $link => $target) {
@@ -75,22 +74,22 @@ function clean(array $links, array $files = []): array
 
 
 // linked package
-Assert::same(array_merge(Repo, ['vendor/a/lib']), clean(['vendor/a/lib' => 'repo/lib']));
+Assert::same([...Repo, 'vendor/a/lib'], clean(['vendor/a/lib' => 'repo/lib']));
 
 // linked directory with packages
-Assert::same(array_merge(Repo, ['vendor/a']), clean(['vendor/a' => 'repo']));
+Assert::same([...Repo, 'vendor/a'], clean(['vendor/a' => 'repo']));
 
 // link inside a package
 $package = ['vendor/a/b/composer.json', 'vendor/a/b/src/A.php'];
-Assert::same(array_merge(Repo, $package), clean(['vendor/a/b/lib' => 'repo/lib'], $package));
-Assert::same(array_merge(Repo, $package), clean(['vendor/a/b/docs/lib' => 'repo/lib'], array_merge($package, ['vendor/a/b/docs/x'])));
-Assert::same(array_merge(Repo, $package, ['vendor/a/b/src/lib']), clean(['vendor/a/b/src/lib' => 'repo/lib'], $package));
+Assert::same([...Repo, ...$package], clean(['vendor/a/b/lib' => 'repo/lib'], $package));
+Assert::same([...Repo, ...$package], clean(['vendor/a/b/docs/lib' => 'repo/lib'], [...$package, 'vendor/a/b/docs/x']));
+Assert::same([...Repo, ...$package, 'vendor/a/b/src/lib'], clean(['vendor/a/b/src/lib' => 'repo/lib'], $package));
 
 // dangling link inside a package
-Assert::same(array_merge(Repo, $package), clean(['vendor/a/b/CLAUDE.md' => 'missing'], $package));
+Assert::same([...Repo, ...$package], clean(['vendor/a/b/CLAUDE.md' => 'missing'], $package));
 
 // path excluded from classmap leads through a link
 Assert::same(
-	array_merge(Repo, ['vendor/a/b/composer.json', 'vendor/a/b/src']),
-	clean(['vendor/a/b/src' => 'repo/lib/src'], ['vendor/a/b/composer.json'])
+	[...Repo, 'vendor/a/b/composer.json', 'vendor/a/b/src'],
+	clean(['vendor/a/b/src' => 'repo/lib/src'], ['vendor/a/b/composer.json']),
 );
