@@ -22,6 +22,12 @@ composer require dg/composer-cleaner
 Then simply run `composer update` or `composer require ...` and the Cleaner automatically removes unnecessary files when new libraries are installed.
 
 
+Supported Versions
+------------------
+
+Version **2.3** is supported. Versions 2.2 and older have reached their end of support and receive no further fixes.
+
+
 Configuration
 -------------
 
