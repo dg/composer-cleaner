@@ -63,6 +63,8 @@ class Cleaner
 				$ignore = $ignorePaths[$name] ?? null;
 				if ($ignore === true) {
 					$this->io->write("Composer cleaner: Skipped package $name", true, IOInterface::VERBOSE);
+				} elseif (file_exists($path . '/.git') || self::isMounted($path)) {
+					$this->io->write("Composer cleaner: Skipped working copy of package $name", true, IOInterface::VERBOSE);
 				} else {
 					$this->io->write("Composer cleaner: Package $name", true, IOInterface::VERBOSE);
 					$this->processPackage($path, [...$defaultIgnore[$name] ?? [], ...(array) $ignore]);
@@ -173,6 +175,22 @@ class Cleaner
 	private static function isPhysical(string $path): bool
 	{
 		return realpath($path) === strtr($path, '/', DIRECTORY_SEPARATOR);
+	}
+
+
+	/**
+	 * Checks whether the package, a part of it or its parent directory is mounted, as Docker does with working copies.
+	 */
+	private static function isMounted(string $packageDir): bool
+	{
+		foreach (@file('/proc/self/mountinfo') ?: [] as $line) { // @ exists only on Linux
+			$mount = stripcslashes(explode(' ', $line)[4]); // spaces are escaped
+			if ($mount === dirname($packageDir) || str_starts_with("$mount/", "$packageDir/")) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 

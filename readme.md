@@ -10,6 +10,8 @@ The Cleaner leaves only directories containing the source files needed to use th
 These are located according to the [autoload section](https://getcomposer.org/doc/04-schema.md#autoload) of `composer.json` in each installed library.
 Conversely for example, tests are files that are not needed for use, so they are removed.
 
+Packages someone may be working on are never touched: those linked or mounted into `vendor` (by a symlink, a junction or Docker) and those containing a `.git` repository.
+
 Installation
 ------------
 

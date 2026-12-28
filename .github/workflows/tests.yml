@@ -22,6 +22,10 @@ jobs:
                   php-version: ${{ matrix.php }}
                   coverage: none
 
+            # tests of mounted packages need user namespaces
+            - if: runner.os == 'Linux'
+              run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
             - run: composer install --no-progress --prefer-dist
             - run: composer tester
             - if: failure()

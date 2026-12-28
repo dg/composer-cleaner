@@ -5,12 +5,12 @@ require __DIR__ . '/bootstrap.php';
 use Tester\Assert;
 
 
-function clean(array $ignore, array $exclude = [], string $name = 'a/b'): array
+function clean(array $ignore, array $exclude = [], string $name = 'a/b', array $files = []): array
 {
 	$vendorDir = __DIR__ . '/output/vendor';
 	@mkdir($vendorDir, 0o777, true); // @ directory may already exist
 	Tester\Helpers::purge($vendorDir);
-	$files = [
+	$files += [
 		'composer.json' => json_encode(['autoload' => ['psr-4' => ['A\\' => 'src/'], 'exclude-from-classmap' => $exclude]]),
 		'LICENSE' => '',
 		'readme.md' => '',
@@ -59,3 +59,7 @@ Assert::same(['data/other.css', 'data/sub', 'readme.md', 'tests', 'wsdl1'], clea
 // built-in ignore list
 Assert::same(['readme.md', 'tests', 'wsdl1'], clean([], name: 'stripe/stripe-php'));
 Assert::same(['readme.md', 'tests'], clean(['wsdl*'], name: 'stripe/stripe-php'));
+
+// package with Git repository
+Assert::same([], clean([], files: ['.git/HEAD' => '']));
+Assert::same([], clean([], files: ['.git' => 'gitdir: ../../repo/.git/worktrees/b']));
