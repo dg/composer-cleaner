@@ -26,8 +26,9 @@ function clean(array $ignore, array $exclude = [], string $name = 'a/b', array $
 		file_put_contents("$vendorDir/$name/$file", $content);
 	}
 
+	$io = new IOMock;
 	$fileSystem = new FilesystemMock;
-	$cleaner = new DG\ComposerCleaner\Cleaner(new IOMock, $fileSystem);
+	$cleaner = new DG\ComposerCleaner\Cleaner($io, $fileSystem);
 	$cleaner->clean($vendorDir, [$name => $ignore]);
 
 	$removed = [];
@@ -36,6 +37,8 @@ function clean(array $ignore, array $exclude = [], string $name = 'a/b', array $
 			$removed[] = strtr(substr($args[0], strlen("$vendorDir/$name/")), '\\', '/');
 		}
 	}
+	$log = $io->getLog();
+	Assert::same('Composer cleaner: Removed ' . count($removed) . ' files or directories.', end($log)[1][0]);
 	sort($removed);
 	return $removed;
 }
@@ -53,6 +56,7 @@ Assert::same(['data', 'readme.md', 'tests', 'wsdl1'], clean(['*.css']));
 // paths excluded from classmap
 Assert::same(['data', 'readme.md', 'src/A.php', 'tests', 'wsdl1'], clean([], ['/src/A.php', '/tests/']));
 Assert::same(['data', 'readme.md', 'tests', 'wsdl1'], clean(['src'], ['/src/A.php']));
+Assert::same(['data', 'readme.md', 'tests', 'wsdl1'], clean([], ['/missing/', '/src/missing/']));
 Assert::same(['data', 'readme.md', 'wsdl1'], clean(['tests/'], ['/tests/']));
 Assert::same(['data/other.css', 'data/sub', 'readme.md', 'tests', 'wsdl1'], clean(['data/keep.crt'], ['/data/']));
 

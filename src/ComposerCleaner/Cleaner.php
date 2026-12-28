@@ -136,7 +136,7 @@ class Cleaner
 	 */
 	private function remove(string $path): void
 	{
-		if (!self::isPhysical(dirname($path))) {
+		if (!@lstat($path) || !self::isPhysical(dirname($path))) { // @ path may not exist
 			return;
 		}
 
