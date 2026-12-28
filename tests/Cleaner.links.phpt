@@ -12,7 +12,7 @@ use Tester\Assert;
 Tester\Environment::setup();
 error_reporting(E_ALL & ~E_DEPRECATED); // Composer for old PHP is deprecated on the new one
 
-if (PHP_OS_FAMILY === 'Windows') {
+if (DIRECTORY_SEPARATOR === '\\') {
 	Tester\Environment::skip('Requires symlinks.');
 }
 
