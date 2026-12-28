@@ -1,6 +1,9 @@
 Victor The Cleaner for Composer
 ===============================
 
+> [!WARNING]
+> Version 2.2 has not been supported since 12/2026. Please upgrade to the [latest version](https://github.com/dg/composer-cleaner).
+
 [![Downloads this Month](https://img.shields.io/packagist/dm/dg/composer-cleaner.svg)](https://packagist.org/packages/dg/composer-cleaner)
 [![Tests](https://github.com/dg/composer-cleaner/workflows/Tests/badge.svg?branch=master)](https://github.com/dg/composer-cleaner/actions)
 
