@@ -117,7 +117,8 @@ class Cleaner
 		}
 
 		$this->io->write("Composer cleaner: Removing $path", true, IOInterface::VERBOSE);
-		$this->fileSystem->remove($path);
+		// unlink() and rmdir() delete a link itself, even a dangling one, which remove() ignores
+		@unlink($path) || @rmdir($path) || $this->fileSystem->remove($path); // @ non-empty directory is left to remove()
 		$this->removedCount++;
 	}
 

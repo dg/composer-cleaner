@@ -72,6 +72,9 @@ Assert::same(array_merge(Repo, $package), clean(['vendor/a/b/lib' => 'repo/lib']
 Assert::same(array_merge(Repo, $package), clean(['vendor/a/b/docs/lib' => 'repo/lib'], array_merge($package, ['vendor/a/b/docs/x'])));
 Assert::same(array_merge(Repo, $package, ['vendor/a/b/src/lib']), clean(['vendor/a/b/src/lib' => 'repo/lib'], $package));
 
+// dangling link inside a package
+Assert::same(array_merge(Repo, $package), clean(['vendor/a/b/CLAUDE.md' => 'missing'], $package));
+
 // path excluded from classmap leads through a link
 Assert::same(
 	array_merge(Repo, ['vendor/a/b/composer.json', 'vendor/a/b/src']),
