@@ -117,9 +117,30 @@ class Cleaner
 		}
 
 		$this->io->write("Composer cleaner: Removing $path", true, IOInterface::VERBOSE);
-		// unlink() and rmdir() delete a link itself, even a dangling one, which remove() ignores
-		@unlink($path) || @rmdir($path) || $this->fileSystem->remove($path); // @ non-empty directory is left to remove()
+		if ($this->removeLinks($path)) {
+			$this->fileSystem->remove($path); // follows junctions in PHP < 8.1 and ignores dangling links
+		}
 		$this->removedCount++;
+	}
+
+
+	/**
+	 * Deletes the path if it is a link, otherwise links to directories inside it.
+	 * Returns false if any of them cannot be deleted.
+	 */
+	private function removeLinks(string $path): bool
+	{
+		if (!self::isPhysical($path)) {
+			return @unlink($path) || @rmdir($path); // @ link may be locked
+		}
+
+		foreach (is_dir($path) ? new FilesystemIterator($path) : [] as $item) {
+			if ($item->isDir() && !$this->removeLinks((string) $item)) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 

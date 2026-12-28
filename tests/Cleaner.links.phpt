@@ -20,6 +20,22 @@ if (PHP_OS_FAMILY === 'Windows') {
 const Repo = ['repo/lib/composer.json', 'repo/lib/readme.md', 'repo/lib/src/L.php', 'repo/lib/src/Tests/T.php'];
 
 
+/** Composer may follow links to directories, so it must never get any */
+class FilesystemWithoutLinks extends Filesystem
+{
+	public function remove($file)
+	{
+		Assert::false(is_link($file));
+		if (is_dir($file)) {
+			foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($file, FilesystemIterator::SKIP_DOTS)) as $item) {
+				Assert::false($item->isLink() && $item->isDir());
+			}
+		}
+		return parent::remove($file);
+	}
+}
+
+
 /**
  * Cleans vendor next to the repository and returns all files and links left in both.
  * @param  array<string, string>  $links  link => target
@@ -36,7 +52,7 @@ function clean(array $links, array $files = []): array
 		file_put_contents(
 			"$dir/$file",
 			basename($file) === 'composer.json'
-				? '{"autoload": {"psr-4": {"A\\\\": "src/"}, "exclude-from-classmap": ["/src/Tests/"]}}'
+				? '{"autoload": {"psr-4": {"A\\\\": "src/"}, "exclude-from-classmap": ["/src/Tests/", "/src/L.php"]}}'
 				: ''
 		);
 	}
@@ -47,7 +63,7 @@ function clean(array $links, array $files = []): array
 		symlink("$dir/$target", "$dir/$link");
 	}
 
-	$cleaner = new DG\ComposerCleaner\Cleaner(new Composer\IO\NullIO, $fileSystem);
+	$cleaner = new DG\ComposerCleaner\Cleaner(new Composer\IO\NullIO, new FilesystemWithoutLinks);
 	$cleaner->clean("$dir/vendor");
 
 	$left = [];
