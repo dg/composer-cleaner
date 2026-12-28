@@ -23,11 +23,11 @@ Then simply run `composer update` or `composer require ...` and the Cleaner auto
 Configuration
 -------------
 
-Some libraries also requires other files/directories, which the the Cleaner judged to be unnecessary.
+Some libraries also require other files/directories, which the Cleaner judged to be unnecessary.
 In this case, you can list them (specify paths to be ignored), in the configuration and the tool will keep them.
 Or you can specify that some libraries should not be cleaned at all.
 
-Simply add a `extra > cleaner-ignore` section to `composer.json` file:
+Simply add an `extra > cleaner-ignore` section to `composer.json` file:
 
 ```js
 {
