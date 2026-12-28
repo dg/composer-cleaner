@@ -41,6 +41,9 @@ class Cleaner
 
 	public function clean($vendorDir, array $ignorePaths = []): void
 	{
+		clearstatcache(true); // Composer may have just replaced a directory with a link
+		$vendorDir = realpath($vendorDir) ?: $vendorDir;
+
 		foreach (new FilesystemIterator($vendorDir) as $packageVendor) {
 			if (!$packageVendor->isDir()) {
 				continue;
@@ -51,7 +54,7 @@ class Cleaner
 				}
 				$name = $packageVendor->getFilename() . '/' . $packageName->getFilename();
 				$path = (string) $packageName;
-				if ($this->fileSystem->isSymlinkedDirectory($path) || $this->fileSystem->isJunction($path)) {
+				if (!self::isPhysical($path)) {
 					$this->io->write("Composer cleaner: Skipped symlinked/junction package $name", true, IOInterface::VERBOSE);
 					continue;
 				}
@@ -80,10 +83,7 @@ class Cleaner
 		foreach ($this->getExcludes($data) as $exclude) {
 			$dir = trim(ltrim($exclude, '.'), '/');
 			if ($dir && strpos($dir, '..') === false && !self::matchMask($dir, $ignoreFiles)) {
-				$path = $packageDir . '/' . $dir;
-				$this->io->write("Composer cleaner: Removing $path", true, IOInterface::VERBOSE);
-				$this->fileSystem->remove($path);
-				$this->removedCount++;
+				$this->remove($packageDir . '/' . $dir);
 			}
 		}
 
@@ -101,11 +101,33 @@ class Cleaner
 		foreach (new FilesystemIterator($packageDir) as $path) {
 			$fileName = $path->getFilename();
 			if (!self::matchMask($fileName, $ignoreFiles)) {
-				$this->io->write("Composer cleaner: Removing $path", true, IOInterface::VERBOSE);
-				$this->fileSystem->remove((string) $path);
-				$this->removedCount++;
+				$this->remove((string) $path);
 			}
 		}
+	}
+
+
+	/**
+	 * Removes a file, a directory or a link, but never anything that a link leads to.
+	 */
+	private function remove(string $path): void
+	{
+		if (!self::isPhysical(dirname($path))) {
+			return;
+		}
+
+		$this->io->write("Composer cleaner: Removing $path", true, IOInterface::VERBOSE);
+		$this->fileSystem->remove($path);
+		$this->removedCount++;
+	}
+
+
+	/**
+	 * Checks whether the path is free of symlinks and junctions, which may lead to someone's working copy.
+	 */
+	private static function isPhysical(string $path): bool
+	{
+		return realpath($path) === strtr($path, '/', DIRECTORY_SEPARATOR);
 	}
 
 
